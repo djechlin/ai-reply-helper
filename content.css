@@ -1,0 +1,196 @@
+#ai-reply-helper-popup {
+  position: fixed;
+  z-index: 999999;
+  width: 320px;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+}
+
+#ai-reply-helper-popup.visible {
+  display: block;
+}
+
+.ai-popup-header {
+  background: #4A90E2;
+  color: white;
+  padding: 12px 16px;
+  border-radius: 8px 8px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+
+.ai-popup-close {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-popup-close:hover {
+  opacity: 0.8;
+}
+
+.ai-popup-content {
+  padding: 16px;
+}
+
+.ai-selected-text {
+  margin-bottom: 16px;
+}
+
+.ai-selected-text label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #333;
+}
+
+.ai-text-preview {
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 8px;
+  font-size: 13px;
+  color: #666;
+  max-height: 60px;
+  overflow-y: auto;
+}
+
+.ai-action-buttons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ai-btn {
+  background: #4A90E2;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+  flex: 1;
+}
+
+.ai-btn:hover {
+  background: #357ABD;
+}
+
+.ai-btn-critique {
+  background: #E74C3C;
+}
+
+.ai-btn-critique:hover {
+  background: #C0392B;
+}
+
+.ai-btn-rewrite {
+  background: #27AE60;
+}
+
+.ai-btn-rewrite:hover {
+  background: #229954;
+}
+
+.ai-btn-improve {
+  background: #F39C12;
+}
+
+.ai-btn-improve:hover {
+  background: #E67E22;
+}
+
+.ai-response-area {
+  border-top: 1px solid #eee;
+  padding-top: 16px;
+}
+
+.ai-response-area label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #333;
+}
+
+.ai-response-text {
+  background: #f9f9f9;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 12px;
+  min-height: 80px;
+  max-height: 150px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  margin-bottom: 12px;
+}
+
+.ai-response-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ai-btn-replace {
+  background: #27AE60;
+  flex: 1;
+}
+
+.ai-btn-replace:hover {
+  background: #229954;
+}
+
+.ai-btn-copy {
+  background: #6C757D;
+  flex: 1;
+}
+
+.ai-btn-copy:hover {
+  background: #5A6268;
+}
+
+.ai-loading {
+  color: #666;
+  font-style: italic;
+  text-align: center;
+  padding: 20px;
+}
+
+.ai-error {
+  color: #E74C3C;
+  font-weight: 500;
+  text-align: center;
+  padding: 12px;
+}
+
+/* Animation for popup appearance */
+#ai-reply-helper-popup {
+  animation: aiPopupAppear 0.2s ease-out;
+}
+
+@keyframes aiPopupAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
