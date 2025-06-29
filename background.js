@@ -1,3 +1,29 @@
+/**
+ * AI Reply Helper Background Script
+ * 
+ * MESSAGE CONTRACT:
+ * Content -> Background: {
+ *   action: 'sendToAI',
+ *   text: string,           // Selected text to analyze
+ *   url: string,            // Current page URL
+ *   domain: string,         // Current domain (e.g., 'reddit.com')
+ *   title: string           // Page title
+ * }
+ * 
+ * Background -> Content: {
+ *   success: boolean,
+ *   result?: string,        // JSON string response from AI
+ *   error?: string          // Error message if failed
+ * }
+ * 
+ * AI RESPONSE FORMAT (JSON):
+ * {
+ *   "score": number,                    // 1-5 constructiveness score
+ *   "feedback": string[],               // Array of feedback points with ✓/❌/• prefixes
+ *   "suggestedRewrite": string | null   // Rewrite suggestion (only if score <= 3)
+ * }
+ */
+
 const runtimeAPI = typeof browser !== 'undefined' ? browser : chrome;
 const storageAPI = typeof browser !== 'undefined' ? browser : chrome;
 
@@ -11,30 +37,51 @@ runtimeAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
 async function handleAIRequest(request, sendResponse) {
   console.log('[ai-reply-helper bg] handleAPIRequest.');
   try {
-    const { text, type, url, domain, title } = request;
-    let prompt = '';
+    const { text, url, domain, title } = request;
     
     const contextInfo = `Context: This text is from ${domain} (${title})${url ? ` at ${url}` : ''}.\n\n`;
     
-    switch (type) {
-      case 'critique':
-        prompt = `${contextInfo}Please provide constructive critique of the following text, focusing on clarity, tone, grammar, and effectiveness. Consider the context of where this text will be used:\n\n${text}`;
-        break;
-      case 'rewrite':
-        prompt = `${contextInfo}Please rewrite the following text to be clearer, more professional, and more effective for this context:\n\n${text}`;
-        break;
-      case 'improve':
-        prompt = `${contextInfo}Please improve the following text by making it more engaging, clear, and well-structured for this platform/context:\n\n${text}`;
-        break;
-      default:
-        throw new Error('Unknown action type');
-    }
+    const systemPrompt = `You are a helpful assistant that provides constructive feedback on online communication. Your goal is to help users communicate more effectively while being uplifting, constructive, and appropriate for the platform context. Always respond with valid JSON only.
+
+TONE MATCHING EXAMPLES:
+Casual/Fun tone:
+- "it's kinda ridic to say everyone in Le Sserafim is better than Lia" → "I stan Itzy because they're all such great dancers and I love Lia's style."
+- "LOL no way, that's ridic" → "That's a little ridic but I gotcha"
+
+Professional tone:
+- "Need help figuring out this thing with the API" → "Hello! I'm a new user to the API, I have basic queries working but I can't tell whether this advanced functionality is available or not"
+
+Key principle: Match the user's tone (fun→fun, professional→professional) while making it more constructive and positive.`;
     
-    const response = await callAnthropicAPI(prompt);
+    const prompt = `${contextInfo}Please analyze the following text and provide feedback in this exact JSON format:
+
+{
+  "score": 1-5,
+  "feedback": [
+    "✅ positive point",
+    "❌ negative point", 
+    "• neutral/constructive point"
+  ],
+  "suggestedRewrite": "rewritten version (only if score <= 3, otherwise null)"
+}
+
+Guidelines:
+- Score 1-5 (5=excellent, constructive communication)
+- At least one positive (✅) and one negative (❌) point
+- Consider platform context (Reddit=fun/casual, Slack=professional/warm, email=formal)
+- Match user's voice level but make it more constructive
+- For rewrites: preserve user's energy/style but make it uplifting and non-argumentative
+
+Text to analyze: ${text}`;
+    
+    const response = await callAnthropicAPI(prompt, systemPrompt);
+    
+    // Clean the response to remove markdown code blocks if present
+    const cleanedResponse = response.replace(/^```json\s*/, '').replace(/\s*```$/, '').trim();
     
     sendResponse({
       success: true,
-      result: response
+      result: cleanedResponse
     });
   } catch (error) {
     console.log('[ai-reply-helper bg] caught error', error);
@@ -45,9 +92,9 @@ async function handleAIRequest(request, sendResponse) {
   }
 }
 
-async function callAnthropicAPI(prompt) {
+async function callAnthropicAPI(prompt, systemPrompt = null) {
   const apiKey = await getApiKey();
-  const model = await getModel();
+  const model = 'claude-sonnet-4-20250514'; // Hardcoded for speed
 
   console.log('call anthro api', apiKey);
   
@@ -58,6 +105,19 @@ async function callAnthropicAPI(prompt) {
 
   console.log('[ai-reply-helper bg] posting');
   try {
+    const requestBody = {
+      model: model,
+      max_tokens: 1024,
+      messages: [{
+        role: 'user',
+        content: prompt
+      }]
+    };
+
+    if (systemPrompt) {
+      requestBody.system = systemPrompt;
+    }
+
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -66,14 +126,7 @@ async function callAnthropicAPI(prompt) {
         'anthropic-dangerous-direct-browser-access': 'true',
         'anthropic-version': '2023-06-01'
       },
-      body: JSON.stringify({
-        model: model,
-        max_tokens: 1024,
-        messages: [{
-          role: 'user',
-          content: prompt
-        }]
-      })
+      body: JSON.stringify(requestBody)
     });
     
     console.log('[ai-reply-helper bg] is ok?', response.ok);
