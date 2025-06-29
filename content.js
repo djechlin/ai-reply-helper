@@ -41,7 +41,7 @@ class SidebarManager {
       </div>
     </div>
   `;
-  
+
   constructor() {
     this.state = {
       aiSidebar: null,
@@ -52,57 +52,57 @@ class SidebarManager {
     };
     this.#initSidebar();
   }
-  
+
   show(x, y, text, targetElement) {
     console.log('[ai-reply-helper] show', text.substring(0, 50) + '...', targetElement?.tagName);
-    
+
     this.state.selectedText = text;
     this.state.targetTextarea = targetElement;
-    
+
     // Update sidebar content
     this.state.aiSidebar.querySelector('.ai-text-preview').textContent = text.substring(0, 200) + (text.length > 200 ? '...' : '');
-    
+
     // Populate context info
     this.state.aiSidebar.querySelector('.ai-context-domain').textContent = window.location.hostname;
     this.state.aiSidebar.querySelector('.ai-context-title').textContent = document.title.substring(0, 50) + (document.title.length > 50 ? '...' : '');
     this.state.aiSidebar.querySelector('.ai-context-url').textContent = window.location.href.substring(0, 60) + (window.location.href.length > 60 ? '...' : '');
-    
+
     // Expand sidebar if collapsed
     if (this.state.isCollapsed) {
       this.#toggleSidebar();
     }
   }
-  
-  
+
+
   #initSidebar() {
     if (this.state.aiSidebar) return;
-    
+
     const aiSidebar = document.createElement('div');
     aiSidebar.id = 'ai-reply-helper-sidebar';
     aiSidebar.innerHTML = this.#createHTML();
     aiSidebar.classList.add('collapsed');
-    
+
     this.state.aiSidebar = aiSidebar;
-    
+
     document.body.appendChild(aiSidebar);
-    
+
     // Event listeners
     aiSidebar.querySelector('.ai-sidebar-toggle').addEventListener('click', () => this.#toggleSidebar());
     aiSidebar.querySelector('.ai-btn-feedback').addEventListener('click', () => this.#sendToAI());
-    
+
     const applyBtn = aiSidebar.querySelector('.ai-btn-apply');
     const copyBtn = aiSidebar.querySelector('.ai-btn-copy-rewrite');
-    
+
     if (applyBtn) applyBtn.addEventListener('click', () => this.#applyRewrite());
     if (copyBtn) copyBtn.addEventListener('click', () => this.#copyRewrite());
   }
-  
+
   #toggleSidebar() {
     if (!this.state.aiSidebar) return;
-    
+
     this.state.isCollapsed = !this.state.isCollapsed;
     this.state.aiSidebar.classList.toggle('collapsed', this.state.isCollapsed);
-    
+
     const arrow = this.state.aiSidebar.querySelector('.ai-toggle-arrow');
     arrow.textContent = this.state.isCollapsed ? '▶' : '◀';
   }
@@ -110,7 +110,7 @@ class SidebarManager {
   toggleSidebar() {
     this.#toggleSidebar();
   }
-  
+
   destroy() {
     console.log('[ai-reply-helper] destroy');
     if (this.state.aiSidebar) {
@@ -124,19 +124,19 @@ class SidebarManager {
       isCollapsed: true
     };
   }
-  
+
   #sendToAI() {
     console.log('[ai-reply-helper] #sendToAI');
     const feedbackSection = this.state.aiSidebar.querySelector('.ai-feedback-section');
     const rewriteSection = this.state.aiSidebar.querySelector('.ai-rewrite-section');
     const feedbackBtn = this.state.aiSidebar.querySelector('.ai-btn-feedback');
-    
+
     feedbackBtn.innerHTML = '<div class="ai-loading"><div class="ai-spinner"></div>Analyzing...</div>';
     feedbackBtn.disabled = true;
-    
+
     feedbackSection.style.display = 'none';
     rewriteSection.style.display = 'none';
-    
+
     const runtimeAPI = typeof browser !== 'undefined' ? browser : chrome;
     console.log('[ai-reply-helper] sending message to background script');
     runtimeAPI.runtime.sendMessage({
@@ -148,7 +148,7 @@ class SidebarManager {
     }, (response) => {
       feedbackBtn.innerHTML = 'Feedback';
       feedbackBtn.disabled = false;
-      
+
       if (response.success) {
         this.#displayFeedback(response.result);
       } else {
@@ -157,22 +157,22 @@ class SidebarManager {
       }
     });
   }
-  
+
   #displayFeedback(jsonResponse) {
     try {
       const data = JSON.parse(jsonResponse);
-      
+
       // Display score
       const scoreDisplay = this.state.aiSidebar.querySelector('.ai-score-display');
       scoreDisplay.innerHTML = `<span class="ai-score ai-score-${data.score}">${data.score}/5</span>`;
-      
+
       // Display feedback points
       const feedbackList = this.state.aiSidebar.querySelector('.ai-feedback-list');
       feedbackList.innerHTML = data.feedback.map(point => `<div class="ai-feedback-point">${point}</div>`).join('');
-      
+
       // Show feedback section
       this.state.aiSidebar.querySelector('.ai-feedback-section').style.display = 'block';
-      
+
       // Show rewrite section if available
       if (data.suggestedRewrite) {
         this.state.rewriteText = data.suggestedRewrite;
@@ -186,31 +186,31 @@ class SidebarManager {
       this.#showError(`Failed to parse AI response: ${error.message}`);
     }
   }
-  
+
   #showError(errorMessage) {
     const feedbackSection = this.state.aiSidebar.querySelector('.ai-feedback-section');
     feedbackSection.innerHTML = `<div class="ai-error">Error: ${errorMessage}</div>`;
     feedbackSection.style.display = 'block';
   }
-  
+
   #applyRewrite() {
     console.log('[ai-reply-helper] #applyRewrite');
     if (this.state.targetTextarea && this.state.rewriteText) {
       const start = this.state.targetTextarea.selectionStart;
       const end = this.state.targetTextarea.selectionEnd;
       const fullText = this.state.targetTextarea.value;
-      
+
       this.state.targetTextarea.value = fullText.substring(0, start) + this.state.rewriteText + fullText.substring(end);
       this.state.targetTextarea.focus();
       this.state.targetTextarea.setSelectionRange(start, start + this.state.rewriteText.length);
-      
+
       // Don't destroy sidebar, just collapse it
       if (!this.state.isCollapsed) {
         this.#toggleSidebar();
       }
     }
   }
-  
+
   #copyRewrite() {
     console.log('[ai-reply-helper] #copyRewrite');
     if (this.state.rewriteText) {
@@ -228,23 +228,56 @@ class SidebarManager {
 
 const sidebarManager = new SidebarManager();
 
-function handleTextSelection(e) {
-  const selection = window.getSelection();
-  const selectedText = selection.toString().trim();
-  console.log('[ai-reply-helper] handleTextSelection', selectedText.substring(0, 50) + '...', 'tagName=', e.target.tagName, 'isContentEditable=', e.target.isContentEditable, 'type=', e.target.type);
+function isEditableElement(element) {
+  return element && (
+    element.tagName === 'TEXTAREA' ||
+    element.isContentEditable ||
+    (element.tagName === 'INPUT' && ['text', 'email', 'password', 'search', 'url'].includes(element.type))
+  );
+}
 
-  if (selectedText.length > 0 && (e.target.tagName === 'TEXTAREA' || e.target.isContentEditable || (e.target.tagName === 'INPUT' && e.target.type === 'text'))) {
-    let rect;
-    if (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && e.target.type === 'text')) {
-      rect = e.target.getBoundingClientRect();
-    } else {
+function syncDraft(e) {
+  const selection = window.getSelection();
+  let selectedText = '';
+  let targetElement = null;
+  let rect = null;
+
+  // Check if there's a text selection
+  if (selection && selection.toString().trim()) {
+    selectedText = selection.toString().trim();
+    if (selection.rangeCount > 0) {
       rect = selection.getRangeAt(0).getBoundingClientRect();
+      targetElement = selection.anchorNode?.parentElement;
     }
-    sidebarManager.show(rect.right + 10, rect.top, selectedText, e.target);
+  } 
+  // Check if focus is on an editable element
+  else if (document.activeElement && isEditableElement(document.activeElement)) {
+    targetElement = document.activeElement;
+    rect = targetElement.getBoundingClientRect();
+    
+    // Get the current text content from the editable element
+    if (targetElement.tagName === 'TEXTAREA' || targetElement.tagName === 'INPUT') {
+      selectedText = targetElement.value;
+    } else if (targetElement.isContentEditable) {
+      selectedText = targetElement.textContent || targetElement.innerText;
+    }
+  }
+  // If focus moved to non-editable but we have existing content, preserve it
+  else if (sidebarManager.state.selectedText && !isEditableElement(document.activeElement)) {
+    // Don't clear the sidebar content, just return to keep existing text
+    return;
+  }
+
+  // Show sidebar if we have text and target element
+  if (selectedText && targetElement && rect) {
+    sidebarManager.show(rect.right + 10, rect.top, selectedText, targetElement);
   }
 }
 
-document.addEventListener('mouseup', handleTextSelection);
+// Comprehensive event listeners for draft sync - idempotent function
+['selectionchange', 'focusin', 'click', 'keyup'].forEach(event => {
+  document.addEventListener(event, syncDraft);
+});
 
 // Add keyboard shortcut listener for Cmd+B (or Ctrl+B on non-Mac)
 document.addEventListener('keydown', (e) => {
