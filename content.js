@@ -106,6 +106,10 @@ class SidebarManager {
     const arrow = this.state.aiSidebar.querySelector('.ai-toggle-arrow');
     arrow.textContent = this.state.isCollapsed ? '▶' : '◀';
   }
+
+  toggleSidebar() {
+    this.#toggleSidebar();
+  }
   
   destroy() {
     console.log('[ai-reply-helper] destroy');
@@ -241,3 +245,11 @@ function handleTextSelection(e) {
 }
 
 document.addEventListener('mouseup', handleTextSelection);
+
+// Add keyboard shortcut listener for Cmd+B (or Ctrl+B on non-Mac)
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
+    e.preventDefault();
+    sidebarManager.toggleSidebar();
+  }
+});
