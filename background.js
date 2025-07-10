@@ -31,8 +31,41 @@ runtimeAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'sendToAI') {
     handleAIRequest(request, sendResponse);
     return true; // Keep the message channel open for async response
+  } else if (request.action === 'summarizePage') {
+    handleSummarizeRequest(request, sendResponse);
+    return true; // Keep the message channel open for async response
   }
 });
+
+async function handleSummarizeRequest(request, sendResponse) {
+  console.log('[ai-reply-helper bg] handleSummarizeRequest.');
+  try {
+    const { text, url, domain, title } = request;
+    
+    const contextInfo = `Context: Summarizing page content from ${domain} (${title})${url ? ` at ${url}` : ''}.
+
+`;
+    
+    const systemPrompt = `You are a helpful assistant that provides concise summaries of articles. The user prefers the format of one sentence that captures the thesis, with about 3 bullet points containing short sentences that flesh out the topic. Concision is paramount.`;
+    
+    const prompt = `${contextInfo}\n\n
+Page content:
+${text}`;
+    
+    const response = await callAnthropicAPI(prompt, systemPrompt);
+    
+    sendResponse({
+      success: true,
+      result: response.trim()
+    });
+  } catch (error) {
+    console.log('[ai-reply-helper bg] caught error in summarize', error);
+    sendResponse({
+      success: false,
+      error: error.message
+    });
+  }
+}
 
 async function handleAIRequest(request, sendResponse) {
   console.log('[ai-reply-helper bg] handleAPIRequest.');
@@ -41,7 +74,7 @@ async function handleAIRequest(request, sendResponse) {
     
     const contextInfo = `Context: This text is from ${domain} (${title})${url ? ` at ${url}` : ''}.\n\n`;
     
-    const systemPrompt = `You are a helpful assistant that provides constructive feedback on online communication. Your goal is to help users communicate more effectively while being uplifting, constructive, and appropriate for the platform context. Always respond with valid JSON only.
+    const systemPrompt = `You are a helpful assistant that provides constructive feedback on online communication. Your goal is to help users communicate more effectively while being uplifting, constructive, and appropriate for the platform context. If the user is discussing politics, racism, war, etc., it's very important they commit to being persuasive through active listening and not talking down to the other person, even when angry. Always respond with valid JSON only.
 
 TONE MATCHING EXAMPLES:
 Casual/Fun tone:

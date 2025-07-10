@@ -19,6 +19,7 @@ class SidebarManager {
         </div>
         <div class="ai-action-buttons">
           <button class="ai-btn ai-btn-feedback">Feedback</button>
+          <button class="ai-btn ai-btn-summarize">Summarize Page</button>
         </div>
         <div class="ai-feedback-section" style="display: none;">
           <div class="ai-score-section">
@@ -36,6 +37,13 @@ class SidebarManager {
           <div class="ai-rewrite-actions">
             <button class="ai-btn ai-btn-apply">Apply Rewrite</button>
             <button class="ai-btn ai-btn-copy-rewrite">Copy</button>
+          </div>
+        </div>
+        <div class="ai-summary-section" style="display: none;">
+          <label>Page Summary:</label>
+          <div class="ai-summary-text"></div>
+          <div class="ai-summary-actions">
+            <button class="ai-btn ai-btn-copy-summary">Copy Summary</button>
           </div>
         </div>
       </div>
@@ -66,11 +74,6 @@ class SidebarManager {
     this.state.aiSidebar.querySelector('.ai-context-domain').textContent = window.location.hostname;
     this.state.aiSidebar.querySelector('.ai-context-title').textContent = document.title.substring(0, 50) + (document.title.length > 50 ? '...' : '');
     this.state.aiSidebar.querySelector('.ai-context-url').textContent = window.location.href.substring(0, 60) + (window.location.href.length > 60 ? '...' : '');
-
-    // Expand sidebar if collapsed
-    if (this.state.isCollapsed) {
-      this.#toggleSidebar();
-    }
   }
 
 
@@ -87,17 +90,20 @@ class SidebarManager {
     document.body.appendChild(aiSidebar);
 
     // Event listeners
-    aiSidebar.querySelector('.ai-sidebar-toggle').addEventListener('click', () => this.#toggleSidebar());
+    aiSidebar.querySelector('.ai-sidebar-toggle').addEventListener('click', () => this.toggleSidebar());
     aiSidebar.querySelector('.ai-btn-feedback').addEventListener('click', () => this.#sendToAI());
+    aiSidebar.querySelector('.ai-btn-summarize').addEventListener('click', () => this.#summarizePage());
 
     const applyBtn = aiSidebar.querySelector('.ai-btn-apply');
     const copyBtn = aiSidebar.querySelector('.ai-btn-copy-rewrite');
+    const copySummaryBtn = aiSidebar.querySelector('.ai-btn-copy-summary');
 
     if (applyBtn) applyBtn.addEventListener('click', () => this.#applyRewrite());
     if (copyBtn) copyBtn.addEventListener('click', () => this.#copyRewrite());
+    if (copySummaryBtn) copySummaryBtn.addEventListener('click', () => this.#copySummary());
   }
 
-  #toggleSidebar() {
+  toggleSidebar() {
     if (!this.state.aiSidebar) return;
 
     this.state.isCollapsed = !this.state.isCollapsed;
@@ -105,10 +111,6 @@ class SidebarManager {
 
     const arrow = this.state.aiSidebar.querySelector('.ai-toggle-arrow');
     arrow.textContent = this.state.isCollapsed ? '▶' : '◀';
-  }
-
-  toggleSidebar() {
-    this.#toggleSidebar();
   }
 
   destroy() {
@@ -206,7 +208,7 @@ class SidebarManager {
 
       // Don't destroy sidebar, just collapse it
       if (!this.state.isCollapsed) {
-        this.#toggleSidebar();
+        this.toggleSidebar();
       }
     }
   }
@@ -216,6 +218,129 @@ class SidebarManager {
     if (this.state.rewriteText) {
       navigator.clipboard.writeText(this.state.rewriteText).then(() => {
         const btn = this.state.aiSidebar.querySelector('.ai-btn-copy-rewrite');
+        const originalText = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 1000);
+      });
+    }
+  }
+
+  #summarizePage() {
+    console.log('[ai-reply-helper] #summarizePage');
+    const summarySection = this.state.aiSidebar.querySelector('.ai-summary-section');
+    const feedbackSection = this.state.aiSidebar.querySelector('.ai-feedback-section');
+    const rewriteSection = this.state.aiSidebar.querySelector('.ai-rewrite-section');
+    const summarizeBtn = this.state.aiSidebar.querySelector('.ai-btn-summarize');
+
+    // Hide other sections and show loading
+    summarySection.style.display = 'none';
+    feedbackSection.style.display = 'none';
+    rewriteSection.style.display = 'none';
+
+    summarizeBtn.innerHTML = '<div class="ai-loading"><div class="ai-spinner"></div>Summarizing...</div>';
+    summarizeBtn.disabled = true;
+
+    // Get all page text content (similar to Ctrl+A)
+    const pageText = this.#extractPageText();
+    
+    // Expand sidebar if collapsed
+    if (this.state.isCollapsed) {
+      this.toggleSidebar();
+    }
+
+    const runtimeAPI = typeof browser !== 'undefined' ? browser : chrome;
+    console.log('[ai-reply-helper] sending summarize request to background script');
+    runtimeAPI.runtime.sendMessage({
+      action: 'summarizePage',
+      text: pageText,
+      url: window.location.href,
+      domain: window.location.hostname,
+      title: document.title
+    }, (response) => {
+      summarizeBtn.innerHTML = 'Summarize Page';
+      summarizeBtn.disabled = false;
+
+      if (response.success) {
+        this.#displaySummary(response.result);
+      } else {
+        console.error('[ai-reply-helper] Summarization failed:', response.error);
+        this.#showSummaryError(response.error);
+      }
+    });
+  }
+
+  #extractPageText() {
+    // Get main content text, similar to Ctrl+A but filtered
+    const elementsToExtract = [
+      'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 
+      'article', 'section', 'main', 'div.content', 
+      'div.article', 'div.post', 'li', 'blockquote'
+    ];
+    
+    let textContent = '';
+    
+    // Try to get main content first
+    const mainContent = document.querySelector('main') || 
+                       document.querySelector('article') || 
+                       document.querySelector('.content') || 
+                       document.querySelector('.article') || 
+                       document.querySelector('.post') ||
+                       document.body;
+    
+    if (mainContent) {
+      // Extract text from common content elements
+      elementsToExtract.forEach(selector => {
+        const elements = mainContent.querySelectorAll(selector);
+        elements.forEach(el => {
+          const text = el.textContent?.trim();
+          if (text && text.length > 20) { // Filter out very short snippets
+            textContent += text + '\n\n';
+          }
+        });
+      });
+    }
+    
+    // Fallback to document.body if no meaningful content found
+    if (textContent.length < 500) {
+      textContent = document.body.textContent || document.body.innerText || '';
+    }
+    
+    // Clean up and limit length
+    textContent = textContent
+      .replace(/\s+/g, ' ') // Normalize whitespace
+      .replace(/\n\s*\n/g, '\n\n') // Clean up multiple newlines
+      .trim();
+    
+    // Limit to reasonable size (roughly 8000 words/50k chars)
+    if (textContent.length > 50000) {
+      textContent = textContent.substring(0, 50000) + '...';
+    }
+    
+    return textContent;
+  }
+
+  #displaySummary(summary) {
+    const summaryText = this.state.aiSidebar.querySelector('.ai-summary-text');
+    summaryText.textContent = summary;
+    
+    // Show summary section
+    this.state.aiSidebar.querySelector('.ai-summary-section').style.display = 'block';
+  }
+
+  #showSummaryError(errorMessage) {
+    const summarySection = this.state.aiSidebar.querySelector('.ai-summary-section');
+    summarySection.innerHTML = `<div class="ai-error">Error: ${errorMessage}</div>`;
+    summarySection.style.display = 'block';
+  }
+
+  #copySummary() {
+    console.log('[ai-reply-helper] #copySummary');
+    const summaryText = this.state.aiSidebar.querySelector('.ai-summary-text').textContent;
+    if (summaryText) {
+      navigator.clipboard.writeText(summaryText).then(() => {
+        const btn = this.state.aiSidebar.querySelector('.ai-btn-copy-summary');
         const originalText = btn.textContent;
         btn.textContent = 'Copied!';
         setTimeout(() => {
@@ -249,12 +374,12 @@ function syncDraft(e) {
       rect = selection.getRangeAt(0).getBoundingClientRect();
       targetElement = selection.anchorNode?.parentElement;
     }
-  } 
+  }
   // Check if focus is on an editable element
   else if (document.activeElement && isEditableElement(document.activeElement)) {
     targetElement = document.activeElement;
     rect = targetElement.getBoundingClientRect();
-    
+
     // Get the current text content from the editable element
     if (targetElement.tagName === 'TEXTAREA' || targetElement.tagName === 'INPUT') {
       selectedText = targetElement.value;
