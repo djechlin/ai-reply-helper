@@ -1,54 +1,178 @@
 class SidebarManager {
-  #createHTML = () => `
-    <div class="ai-sidebar-toggle">
-      <span class="ai-toggle-arrow">◀</span>
-    </div>
-    <div class="ai-sidebar-content">
-      <div class="ai-sidebar-header">
-        <span>AI Reply Helper</span>
-      </div>
-      <div class="ai-sidebar-body">
-        <div class="ai-selected-text">
-          <label>Selected Text:</label>
-          <div class="ai-text-preview"></div>
-        </div>
-        <div class="ai-context-info">
-          <div class="ai-context-item"><strong>Domain:</strong> <span class="ai-context-domain"></span></div>
-          <div class="ai-context-item"><strong>Page:</strong> <span class="ai-context-title"></span></div>
-          <div class="ai-context-item"><strong>URL:</strong> <span class="ai-context-url"></span></div>
-        </div>
-        <div class="ai-action-buttons">
-          <button class="ai-btn ai-btn-feedback">Feedback</button>
-          <button class="ai-btn ai-btn-summarize">Summarize Page</button>
-        </div>
-        <div class="ai-feedback-section" style="display: none;">
-          <div class="ai-score-section">
-            <label>Constructiveness Score:</label>
-            <div class="ai-score-display"></div>
-          </div>
-          <div class="ai-feedback-points">
-            <label>Feedback:</label>
-            <div class="ai-feedback-list"></div>
-          </div>
-        </div>
-        <div class="ai-rewrite-section" style="display: none;">
-          <label>Suggested Rewrite:</label>
-          <div class="ai-rewrite-text"></div>
-          <div class="ai-rewrite-actions">
-            <button class="ai-btn ai-btn-apply">Apply Rewrite</button>
-            <button class="ai-btn ai-btn-copy-rewrite">Copy</button>
-          </div>
-        </div>
-        <div class="ai-summary-section" style="display: none;">
-          <label>Page Summary:</label>
-          <div class="ai-summary-text"></div>
-          <div class="ai-summary-actions">
-            <button class="ai-btn ai-btn-copy-summary">Copy Summary</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
+  #createElements = () => {
+    const sidebar = document.createElement('div');
+    
+    // Create toggle
+    const toggle = document.createElement('div');
+    toggle.className = 'ai-sidebar-toggle';
+    const arrow = document.createElement('span');
+    arrow.className = 'ai-toggle-arrow';
+    arrow.textContent = '◀';
+    toggle.appendChild(arrow);
+    
+    // Create content container
+    const content = document.createElement('div');
+    content.className = 'ai-sidebar-content';
+    
+    // Create header
+    const header = document.createElement('div');
+    header.className = 'ai-sidebar-header';
+    const headerSpan = document.createElement('span');
+    headerSpan.textContent = 'AI Reply Helper';
+    header.appendChild(headerSpan);
+    
+    // Create body
+    const body = document.createElement('div');
+    body.className = 'ai-sidebar-body';
+    
+    // Selected text section
+    const selectedTextDiv = document.createElement('div');
+    selectedTextDiv.className = 'ai-selected-text';
+    const selectedLabel = document.createElement('label');
+    selectedLabel.textContent = 'Selected Text:';
+    const textPreview = document.createElement('div');
+    textPreview.className = 'ai-text-preview';
+    selectedTextDiv.appendChild(selectedLabel);
+    selectedTextDiv.appendChild(textPreview);
+    
+    // Context info
+    const contextInfo = document.createElement('div');
+    contextInfo.className = 'ai-context-info';
+    
+    const domainItem = document.createElement('div');
+    domainItem.className = 'ai-context-item';
+    const domainStrong = document.createElement('strong');
+    domainStrong.textContent = 'Domain:';
+    const domainSpan = document.createElement('span');
+    domainSpan.className = 'ai-context-domain';
+    domainItem.appendChild(domainStrong);
+    domainItem.appendChild(document.createTextNode(' '));
+    domainItem.appendChild(domainSpan);
+    
+    const pageItem = document.createElement('div');
+    pageItem.className = 'ai-context-item';
+    const pageStrong = document.createElement('strong');
+    pageStrong.textContent = 'Page:';
+    const pageSpan = document.createElement('span');
+    pageSpan.className = 'ai-context-title';
+    pageItem.appendChild(pageStrong);
+    pageItem.appendChild(document.createTextNode(' '));
+    pageItem.appendChild(pageSpan);
+    
+    const urlItem = document.createElement('div');
+    urlItem.className = 'ai-context-item';
+    const urlStrong = document.createElement('strong');
+    urlStrong.textContent = 'URL:';
+    const urlSpan = document.createElement('span');
+    urlSpan.className = 'ai-context-url';
+    urlItem.appendChild(urlStrong);
+    urlItem.appendChild(document.createTextNode(' '));
+    urlItem.appendChild(urlSpan);
+    
+    contextInfo.appendChild(domainItem);
+    contextInfo.appendChild(pageItem);
+    contextInfo.appendChild(urlItem);
+    
+    // Action buttons
+    const actionButtons = document.createElement('div');
+    actionButtons.className = 'ai-action-buttons';
+    const feedbackBtn = document.createElement('button');
+    feedbackBtn.className = 'ai-btn ai-btn-feedback';
+    feedbackBtn.textContent = 'Feedback';
+    const summarizeBtn = document.createElement('button');
+    summarizeBtn.className = 'ai-btn ai-btn-summarize';
+    summarizeBtn.textContent = 'Summarize Page';
+    actionButtons.appendChild(feedbackBtn);
+    actionButtons.appendChild(summarizeBtn);
+    
+    // Results container
+    const resultsContainer = document.createElement('div');
+    resultsContainer.className = 'ai-results-container';
+    
+    // Feedback section
+    const feedbackSection = document.createElement('div');
+    feedbackSection.className = 'ai-feedback-section';
+    feedbackSection.style.display = 'none';
+    
+    const scoreSection = document.createElement('div');
+    scoreSection.className = 'ai-score-section';
+    const scoreLabel = document.createElement('label');
+    scoreLabel.textContent = 'Constructiveness Score:';
+    const scoreDisplay = document.createElement('div');
+    scoreDisplay.className = 'ai-score-display';
+    scoreSection.appendChild(scoreLabel);
+    scoreSection.appendChild(scoreDisplay);
+    
+    const feedbackPoints = document.createElement('div');
+    feedbackPoints.className = 'ai-feedback-points';
+    const feedbackLabel = document.createElement('label');
+    feedbackLabel.textContent = 'Feedback:';
+    const feedbackList = document.createElement('div');
+    feedbackList.className = 'ai-feedback-list';
+    feedbackPoints.appendChild(feedbackLabel);
+    feedbackPoints.appendChild(feedbackList);
+    
+    feedbackSection.appendChild(scoreSection);
+    feedbackSection.appendChild(feedbackPoints);
+    
+    // Rewrite section
+    const rewriteSection = document.createElement('div');
+    rewriteSection.className = 'ai-rewrite-section';
+    rewriteSection.style.display = 'none';
+    const rewriteLabel = document.createElement('label');
+    rewriteLabel.textContent = 'Suggested Rewrite:';
+    const rewriteText = document.createElement('div');
+    rewriteText.className = 'ai-rewrite-text';
+    const rewriteActions = document.createElement('div');
+    rewriteActions.className = 'ai-rewrite-actions';
+    const applyBtn = document.createElement('button');
+    applyBtn.className = 'ai-btn ai-btn-apply';
+    applyBtn.textContent = 'Apply Rewrite';
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'ai-btn ai-btn-copy-rewrite';
+    copyBtn.textContent = 'Copy';
+    rewriteActions.appendChild(applyBtn);
+    rewriteActions.appendChild(copyBtn);
+    rewriteSection.appendChild(rewriteLabel);
+    rewriteSection.appendChild(rewriteText);
+    rewriteSection.appendChild(rewriteActions);
+    
+    // Summary section
+    const summarySection = document.createElement('div');
+    summarySection.className = 'ai-summary-section';
+    summarySection.style.display = 'none';
+    const summaryLabel = document.createElement('label');
+    summaryLabel.textContent = 'Page Summary:';
+    const summaryText = document.createElement('div');
+    summaryText.className = 'ai-summary-text';
+    const summaryActions = document.createElement('div');
+    summaryActions.className = 'ai-summary-actions';
+    const copySummaryBtn = document.createElement('button');
+    copySummaryBtn.className = 'ai-btn ai-btn-copy-summary';
+    copySummaryBtn.textContent = 'Copy Summary';
+    summaryActions.appendChild(copySummaryBtn);
+    summarySection.appendChild(summaryLabel);
+    summarySection.appendChild(summaryText);
+    summarySection.appendChild(summaryActions);
+    
+    resultsContainer.appendChild(feedbackSection);
+    resultsContainer.appendChild(rewriteSection);
+    resultsContainer.appendChild(summarySection);
+    
+    // Assemble everything
+    body.appendChild(selectedTextDiv);
+    body.appendChild(contextInfo);
+    body.appendChild(actionButtons);
+    body.appendChild(resultsContainer);
+    
+    content.appendChild(header);
+    content.appendChild(body);
+    
+    sidebar.appendChild(toggle);
+    sidebar.appendChild(content);
+    
+    return sidebar;
+  };
 
   constructor() {
     this.state = {
@@ -74,15 +198,17 @@ class SidebarManager {
     this.state.aiSidebar.querySelector('.ai-context-domain').textContent = window.location.hostname;
     this.state.aiSidebar.querySelector('.ai-context-title').textContent = document.title.substring(0, 50) + (document.title.length > 50 ? '...' : '');
     this.state.aiSidebar.querySelector('.ai-context-url').textContent = window.location.href.substring(0, 60) + (window.location.href.length > 60 ? '...' : '');
+    
+    // Check API key and update button states
+    this.#checkApiKeyAndUpdateButtons();
   }
 
 
   #initSidebar() {
     if (this.state.aiSidebar) return;
 
-    const aiSidebar = document.createElement('div');
+    const aiSidebar = this.#createElements();
     aiSidebar.id = 'ai-reply-helper-sidebar';
-    aiSidebar.innerHTML = this.#createHTML();
     aiSidebar.classList.add('collapsed');
 
     this.state.aiSidebar = aiSidebar;
@@ -127,13 +253,56 @@ class SidebarManager {
     };
   }
 
+  #checkApiKeyAndUpdateButtons() {
+    const storageAPI = typeof browser !== 'undefined' ? browser : chrome;
+    storageAPI.storage.sync.get(['apiKey'], (result) => {
+      const hasApiKey = result.apiKey && result.apiKey.trim() !== '';
+      const feedbackBtn = this.state.aiSidebar.querySelector('.ai-btn-feedback');
+      const summarizeBtn = this.state.aiSidebar.querySelector('.ai-btn-summarize');
+      
+      if (!hasApiKey) {
+        feedbackBtn.disabled = true;
+        feedbackBtn.textContent = 'Configure API Key';
+        feedbackBtn.title = 'Right-click extension icon → Options to add your Anthropic API key';
+        
+        summarizeBtn.disabled = true;
+        summarizeBtn.textContent = 'Configure API Key';
+        summarizeBtn.title = 'Right-click extension icon → Options to add your Anthropic API key';
+        
+        // Show single clear error message
+        this.#showError('Please configure your Anthropic API key in extension settings.');
+      } else {
+        feedbackBtn.disabled = false;
+        feedbackBtn.textContent = 'Feedback';
+        feedbackBtn.title = '';
+        
+        summarizeBtn.disabled = false;
+        summarizeBtn.textContent = 'Summarize Page';
+        summarizeBtn.title = '';
+        
+        // Clear any existing error
+        const feedbackSection = this.state.aiSidebar.querySelector('.ai-feedback-section');
+        if (feedbackSection.innerHTML.includes('No API key configured')) {
+          feedbackSection.style.display = 'none';
+        }
+      }
+    });
+  }
+
   #sendToAI() {
     console.log('[ai-reply-helper] #sendToAI');
     const feedbackSection = this.state.aiSidebar.querySelector('.ai-feedback-section');
     const rewriteSection = this.state.aiSidebar.querySelector('.ai-rewrite-section');
     const feedbackBtn = this.state.aiSidebar.querySelector('.ai-btn-feedback');
 
-    feedbackBtn.innerHTML = '<div class="ai-loading"><div class="ai-spinner"></div>Analyzing...</div>';
+    feedbackBtn.innerHTML = '';
+    const loadingDiv = document.createElement('div');
+    loadingDiv.className = 'ai-loading';
+    const spinner = document.createElement('div');
+    spinner.className = 'ai-spinner';
+    loadingDiv.appendChild(spinner);
+    loadingDiv.appendChild(document.createTextNode('Analyzing...'));
+    feedbackBtn.appendChild(loadingDiv);
     feedbackBtn.disabled = true;
 
     feedbackSection.style.display = 'none';
@@ -148,7 +317,7 @@ class SidebarManager {
       domain: window.location.hostname,
       title: document.title
     }, (response) => {
-      feedbackBtn.innerHTML = 'Feedback';
+      feedbackBtn.textContent = 'Feedback';
       feedbackBtn.disabled = false;
 
       if (response.success) {
@@ -166,11 +335,21 @@ class SidebarManager {
 
       // Display score
       const scoreDisplay = this.state.aiSidebar.querySelector('.ai-score-display');
-      scoreDisplay.innerHTML = `<span class="ai-score ai-score-${data.score}">${data.score}/5</span>`;
+      scoreDisplay.innerHTML = '';
+      const scoreSpan = document.createElement('span');
+      scoreSpan.className = `ai-score ai-score-${data.score}`;
+      scoreSpan.textContent = `${data.score}/5`;
+      scoreDisplay.appendChild(scoreSpan);
 
       // Display feedback points
       const feedbackList = this.state.aiSidebar.querySelector('.ai-feedback-list');
-      feedbackList.innerHTML = data.feedback.map(point => `<div class="ai-feedback-point">${point}</div>`).join('');
+      feedbackList.innerHTML = '';
+      data.feedback.forEach(point => {
+        const pointDiv = document.createElement('div');
+        pointDiv.className = 'ai-feedback-point';
+        pointDiv.textContent = point;
+        feedbackList.appendChild(pointDiv);
+      });
 
       // Show feedback section
       this.state.aiSidebar.querySelector('.ai-feedback-section').style.display = 'block';
@@ -191,7 +370,11 @@ class SidebarManager {
 
   #showError(errorMessage) {
     const feedbackSection = this.state.aiSidebar.querySelector('.ai-feedback-section');
-    feedbackSection.innerHTML = `<div class="ai-error">Error: ${errorMessage}</div>`;
+    feedbackSection.innerHTML = '';
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'ai-error';
+    errorDiv.textContent = `Error: ${errorMessage}`;
+    feedbackSection.appendChild(errorDiv);
     feedbackSection.style.display = 'block';
   }
 
@@ -239,7 +422,14 @@ class SidebarManager {
     feedbackSection.style.display = 'none';
     rewriteSection.style.display = 'none';
 
-    summarizeBtn.innerHTML = '<div class="ai-loading"><div class="ai-spinner"></div>Summarizing...</div>';
+    summarizeBtn.innerHTML = '';
+    const loadingDiv = document.createElement('div');
+    loadingDiv.className = 'ai-loading';
+    const spinner = document.createElement('div');
+    spinner.className = 'ai-spinner';
+    loadingDiv.appendChild(spinner);
+    loadingDiv.appendChild(document.createTextNode('Summarizing...'));
+    summarizeBtn.appendChild(loadingDiv);
     summarizeBtn.disabled = true;
 
     // Get all page text content (similar to Ctrl+A)
@@ -259,7 +449,7 @@ class SidebarManager {
       domain: window.location.hostname,
       title: document.title
     }, (response) => {
-      summarizeBtn.innerHTML = 'Summarize Page';
+      summarizeBtn.textContent = 'Summarize Page';
       summarizeBtn.disabled = false;
 
       if (response.success) {
@@ -331,7 +521,11 @@ class SidebarManager {
 
   #showSummaryError(errorMessage) {
     const summarySection = this.state.aiSidebar.querySelector('.ai-summary-section');
-    summarySection.innerHTML = `<div class="ai-error">Error: ${errorMessage}</div>`;
+    summarySection.innerHTML = '';
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'ai-error';
+    errorDiv.textContent = `Error: ${errorMessage}`;
+    summarySection.appendChild(errorDiv);
     summarySection.style.display = 'block';
   }
 

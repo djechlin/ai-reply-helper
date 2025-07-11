@@ -191,10 +191,9 @@ runtimeAPI.runtime.onInstalled.addListener(() => {
 // Function to get API key from storage
 function getApiKey() {
   return new Promise((resolve) => {
-    resolve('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');
-    // storageAPI.storage.sync.get(['apiKey'], (result) => {
-    //   resolve(result.apiKey);
-    // });
+    storageAPI.storage.sync.get(['apiKey'], (result) => {
+      resolve(result.apiKey);
+    });
   });
 }
 
